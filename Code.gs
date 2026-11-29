@@ -44,7 +44,11 @@ var SCHEMA = {
   Notifications:       ['ID', 'Target_Role', 'Target_ID', 'Type', 'Title', 'Body', 'Ref', 'Read_Flag', 'Created_At', 'Read_At'],
   Messages:            ['ID', 'Thread_Seller_ID', 'From_Role', 'From_Name', 'Body', 'Read_Flag', 'Sent_At', 'Image_FileID', 'Image_URL'],
   Support_Tickets:     ['Ticket_ID', 'Seller_ID', 'Category', 'Details', 'Image_FileID', 'Image_URL', 'Status', 'Admin_Reply', 'Reply_At', 'Created_At', 'Updated_At'],
-  Activity_Logs:       ['ID', 'Actor_Role', 'Actor_ID', 'Action', 'Details', 'Created_At']
+  Activity_Logs:       ['ID', 'Actor_Role', 'Actor_ID', 'Action', 'Details', 'Created_At'],
+  Seller_Commissions:  ['ID', 'Seller_ID', 'Type', 'Amount', 'Balance_After', 'Note', 'Created_By', 'Created_At'],
+  Certificates:        ['ID', 'Cert_No', 'Seller_ID', 'Status', 'Issued_At', 'Revoked_At'],
+  Agreements:          ['ID', 'Version', 'Title', 'Body', 'Status', 'Created_By', 'Created_At'],
+  Agreement_Acceptances: ['ID', 'Seller_ID', 'Agreement_ID', 'Version', 'Agreement_No', 'Signature_FileID', 'Signature_URL', 'Signed_Name', 'Accepted_At', 'Status']
 };
 
 var SELLER_STATUSES = ['Pending', 'Approved', 'Active', 'Inactive', 'Suspended', 'Rejected', 'Archived'];
@@ -52,7 +56,8 @@ var ORDER_STATUSES = ['New', 'Assigned', 'Pending Acceptance', 'Accepted', 'Proc
 
 /* ============================== WEB APP ENTRY ============================== */
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.page === 'verify') return verifyPage_(e.parameter.cert || '');
   ensureDatabase_();
   var t = HtmlService.createTemplateFromFile('index');
   t.appName = getSetting_('App_Settings', 'Brand_Name') || APP_NAME;
@@ -514,6 +519,16 @@ function sellerPublic_(seller) {
 function shopName_(sellerId) {
   var shop = findRow_('Seller_Shops', 'Seller_ID', sellerId);
   return shop ? shop.Shop_Name : '';
+}
+
+function sellerPhoto_(sellerId) {
+  var shop = findRow_('Seller_Shops', 'Seller_ID', sellerId);
+  return shop ? (shop.Logo_URL || '') : '';
+}
+
+function sellerFullName_(sellerId) {
+  var r = findRow_('Sellers', 'Seller_ID', sellerId);
+  return r ? (r.Full_Name || sellerId) : String(sellerId);
 }
 
 function unreadCount_(role, id) {
@@ -1303,6 +1318,16 @@ function apiGetMessages(token) {
   var s = auth_(token);
   var rows = allRows_('Messages');
   if (s.role === 'seller') rows = rows.filter(function (m) { return m.Thread_Seller_ID === s.id; });
+  var photoCache = {};
+  rows.forEach(function (m) {
+    if (m.From_Role === 'seller') {
+      var tid = m.Thread_Seller_ID;
+      if (photoCache[tid] === undefined) photoCache[tid] = sellerPhoto_(tid);
+      m.Photo = photoCache[tid];
+    } else {
+      m.Photo = '';
+    }
+  });
   return rows.sort(function (a, b) { return String(a.Sent_At).localeCompare(String(b.Sent_At)); });
 }
 
@@ -1328,14 +1353,14 @@ function apiGetMessageThreads(token) {
   var threads = {};
   rows.forEach(function (m) {
     var prev = m.Body || (m.Image_URL ? 'Sent an image' : '');
-    if (!threads[m.Thread_Seller_ID]) threads[m.Thread_Seller_ID] = { sellerId: m.Thread_Seller_ID, last: prev, lastAt: m.Sent_At, unread: 0, shopName: shopName_(m.Thread_Seller_ID) };
+    if (!threads[m.Thread_Seller_ID]) threads[m.Thread_Seller_ID] = { sellerId: m.Thread_Seller_ID, last: prev, lastAt: m.Sent_At, unread: 0, shopName: shopName_(m.Thread_Seller_ID), sellerName: sellerFullName_(m.Thread_Seller_ID), photo: sellerPhoto_(m.Thread_Seller_ID) };
     threads[m.Thread_Seller_ID].last = prev;
     threads[m.Thread_Seller_ID].lastAt = m.Sent_At;
     if (m.From_Role === 'seller' && String(m.Read_Flag) === 'no') threads[m.Thread_Seller_ID].unread++;
   });
   var list = Object.keys(threads).map(function (k) { return threads[k]; });
   allRows_('Sellers').forEach(function (r) {
-    if (!threads[r.Seller_ID]) list.push({ sellerId: r.Seller_ID, shopName: shopName_(r.Seller_ID), last: '', lastAt: '', unread: 0 });
+    if (!threads[r.Seller_ID]) list.push({ sellerId: r.Seller_ID, shopName: shopName_(r.Seller_ID), sellerName: r.Full_Name, photo: sellerPhoto_(r.Seller_ID), last: '', lastAt: '', unread: 0 });
   });
   return list.sort(function (a, b) { return String(b.lastAt).localeCompare(String(a.lastAt)); });
 }
@@ -1512,4 +1537,350 @@ function apiLogout(token) {
     logActivity_(s.role, s.id, 'LOGOUT', 'User logged out');
   }
   return { ok: true };
+}
+
+/* ============================== COMMISSION BALANCES (ADMIN LEDGER) ==============================
+   Seller_Commissions is the admin-controlled money ledger for every seller.
+   Nothing is ever added automatically - every row is created by an explicit admin action.
+   Amount is signed: Credit > 0, Debit < 0, Set stores the signed delta.
+   Balance_After is a snapshot so history can always be audited. Rows are never deleted. */
+
+function r2v_(n) { return Math.round((Number(n) + 1e-9) * 100) / 100; }
+
+function commissionBalanceOf_(sellerId) {
+  var rows = allRows_('Seller_Commissions').filter(function (r) { return r.Seller_ID === sellerId; });
+  var t = 0;
+  rows.forEach(function (r) { t += num_(r.Amount); });
+  return r2v_(t);
+}
+
+function commissionAdjust_(sellerId, type, amount, note, adminId) {
+  var seller = findRow_('Sellers', 'Seller_ID', sellerId);
+  if (!seller) throw new Error('Seller not found.');
+  type = String(type || '');
+  if (['Credit', 'Debit', 'Set'].indexOf(type) < 0) throw new Error('Unknown adjustment type.');
+  amount = r2v_(num_(amount));
+  if (!(amount > 0)) throw new Error('Enter a valid amount greater than zero.');
+  var current = commissionBalanceOf_(sellerId);
+  var delta = amount;
+  if (type === 'Debit') {
+    delta = -amount;
+    if (amount > current) throw new Error('Debit exceeds the available balance (' + current + ').');
+  } else if (type === 'Set') {
+    delta = r2v_(amount - current);
+    if (delta === 0) throw new Error('Balance is already ' + amount + '.');
+  }
+  var after = r2v_(current + delta);
+  var row = { ID: nextId_('SBC'), Seller_ID: sellerId, Type: type, Amount: delta, Balance_After: after, Note: String(note || '').slice(0, 300), Created_By: adminId, Created_At: nowStr_() };
+  appendRow_('Seller_Commissions', row);
+  return { row: row, balance: after };
+}
+
+function apiAdjustCommissionBalance(token, sellerId, type, amount, note) {
+  var s = auth_(token, 'admin');
+  var r = commissionAdjust_(sellerId, type, amount, note, s.id);
+  var label = type === 'Credit' ? 'added to' : type === 'Debit' ? 'deducted from' : 'set for';
+  notify_('seller', sellerId, 'commission', 'Commission Balance Updated', 'Your commission balance was updated. ' + type + ' ' + r2v_(num_(amount)) + ' ' + label + ' your account. New available balance: ' + r.balance + '.', '');
+  logActivity_('admin', s.id, 'COMMISSION_' + type.toUpperCase(), sellerId + ' ' + r.row.Amount + ' -> balance ' + r.balance);
+  return { ok: true, balance: r.balance, message: 'Balance updated. New available balance: ' + r.balance + '.' };
+}
+
+function commissionEarned_(sellerId) {
+  var t = { earned: 0, pending: 0 };
+  allRows_('Transactions').forEach(function (x) {
+    if (x.Seller_ID !== sellerId) return;
+    if (x.Type === 'Earning') t.earned += num_(x.Amount);
+    if (x.Type === 'Earning' && String(x.Status) === 'Pending') t.pending += num_(x.Amount);
+  });
+  t.earned = r2v_(t.earned);
+  t.pending = r2v_(t.pending);
+  return t;
+}
+
+function apiGetCommissionBalances(token) {
+  auth_(token, 'admin');
+  var sellers = allRows_('Sellers').filter(function (x) { return String(x.Archive_Flag) !== 'yes'; });
+  var ledger = allRows_('Seller_Commissions');
+  var bySeller = {};
+  ledger.forEach(function (r) {
+    if (!bySeller[r.Seller_ID]) bySeller[r.Seller_ID] = { added: 0, deducted: 0 };
+    var a = num_(r.Amount);
+    if (a > 0) bySeller[r.Seller_ID].added += a; else bySeller[r.Seller_ID].deducted += (-a);
+  });
+  var rows = sellers.map(function (x) {
+    var e = commissionEarned_(x.Seller_ID);
+    var b = bySeller[x.Seller_ID] || { added: 0, deducted: 0 };
+    return {
+      sellerId: x.Seller_ID, name: x.Full_Name, shop: shopName_(x.Seller_ID), status: x.Status,
+      earned: e.earned, pending: e.pending,
+      added: r2v_(b.added), deducted: r2v_(b.deducted),
+      available: commissionBalanceOf_(x.Seller_ID)
+    };
+  }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  var tot = { added: 0, deducted: 0, available: 0, earned: 0, pending: 0 };
+  rows.forEach(function (r) { tot.added += r.added; tot.deducted += r.deducted; tot.available += r.available; tot.earned += r.earned; tot.pending += r.pending; });
+  Object.keys(tot).forEach(function (k) { tot[k] = r2v_(tot[k]); });
+  return { sellers: rows, totals: tot };
+}
+
+function apiGetCommissionLedger(token, sellerId, from, to) {
+  var s = auth_(token);
+  var own = s.role === 'seller';
+  if (!own && !sellerId) throw new Error('Select a seller.');
+  var id = own ? s.id : sellerId;
+  var rows = allRows_('Seller_Commissions').filter(function (r) { return r.Seller_ID === id; });
+  if (from) rows = rows.filter(function (r) { return String(r.Created_At).slice(0, 10) >= String(from).slice(0, 10); });
+  if (to) rows = rows.filter(function (r) { return String(r.Created_At).slice(0, 10) <= String(to).slice(0, 10); });
+  rows = rows.sort(function (a, b) { return String(b.Created_At).localeCompare(String(a.Created_At)); });
+  var added = 0, deducted = 0;
+  rows.forEach(function (r) { var a = num_(r.Amount); if (a > 0) added += a; else deducted += (-a); });
+  var e = commissionEarned_(id);
+  return {
+    sellerId: id, name: sellerFullName_(id), shop: shopName_(id),
+    ledger: rows, added: r2v_(added), deducted: r2v_(deducted),
+    available: commissionBalanceOf_(id),
+    totalCommission: e.earned, pending: e.pending
+  };
+}
+
+/* ============================== CERTIFICATES ============================== */
+
+function certNextNo_() {
+  var rows = allRows_('Certificates');
+  var n = 1001 + rows.length;
+  var exists = {};
+  rows.forEach(function (r) { exists[String(r.Cert_No)] = true; });
+  while (exists['CRT-' + n]) n++;
+  return 'CRT-' + n;
+}
+
+function activeCert_(sellerId) {
+  return allRows_('Certificates').filter(function (c) { return c.Seller_ID === sellerId && c.Status === 'Active'; })[0] || null;
+}
+
+function issueCertFor_(sellerId, adminId) {
+  var seller = findRow_('Sellers', 'Seller_ID', sellerId);
+  if (!seller) throw new Error('Seller not found.');
+  var cert = activeCert_(sellerId);
+  if (cert) return cert;
+  cert = { ID: nextId_('CRTX'), Cert_No: certNextNo_(), Seller_ID: sellerId, Status: 'Active', Issued_At: nowStr_(), Revoked_At: '' };
+  appendRow_('Certificates', cert);
+  logActivity_(adminId ? 'admin' : 'system', adminId || '', 'CERT_ISSUE', cert.Cert_No + ' -> ' + sellerId);
+  return cert;
+}
+
+function apiIssueCertificate(token, sellerId) {
+  var s = auth_(token, 'admin');
+  var cert = issueCertFor_(sellerId, s.id);
+  notify_('seller', sellerId, 'account', 'Partnership Certificate Issued', 'Your Certificate of Seller Partnership (' + cert.Cert_No + ') is now available in My Documents.', '');
+  return { ok: true, cert: cert, message: 'Certificate ' + cert.Cert_No + ' issued.' };
+}
+
+function apiRevokeCertificate(token, certId) {
+  var s = auth_(token, 'admin');
+  var c = findRow_('Certificates', 'ID', certId);
+  if (!c) throw new Error('Certificate not found.');
+  if (c.Status !== 'Active') throw new Error('Only an active certificate can be revoked.');
+  updateRow_('Certificates', c._row, { Status: 'Revoked', Revoked_At: nowStr_() });
+  logActivity_('admin', s.id, 'CERT_REVOKE', c.Cert_No + ' (' + c.Seller_ID + ')');
+  return { ok: true, message: 'Certificate ' + c.Cert_No + ' revoked.' };
+}
+
+function apiReissueCertificate(token, certId) {
+  var s = auth_(token, 'admin');
+  var c = findRow_('Certificates', 'ID', certId);
+  if (!c) throw new Error('Certificate not found.');
+  if (c.Status !== 'Revoked') throw new Error('Only a revoked certificate can be reissued.');
+  var cert = issueCertFor_(c.Seller_ID, s.id);
+  notify_('seller', c.Seller_ID, 'account', 'Partnership Certificate Reissued', 'A new Certificate of Seller Partnership (' + cert.Cert_No + ') has been issued to you.', '');
+  return { ok: true, cert: cert, message: 'New certificate ' + cert.Cert_No + ' issued.' };
+}
+
+/* ============================== SELLER AGREEMENT ============================== */
+
+var DEFAULT_AGREEMENT_TITLE = 'BLYNZO Seller Partnership Agreement';
+
+var DEFAULT_AGREEMENT_BODY = [
+  '## 1. Agreement Introduction',
+  'This Seller Partnership Agreement ("Agreement") describes how a seller partner participates in the BLYNZO platform. It is written in plain language so that every seller can clearly understand their rights and responsibilities. By accepting this Agreement, the seller confirms that they have read and understood it. This Agreement is provided for the smooth running of the partnership and does not replace any separate written contract signed between the parties.',
+  '## 2. Parties and Identification',
+  'This Agreement is between BLYNZO ("Platform") and the seller identified by the Seller ID, name, business name, phone number and address shown on this document ("Seller"). The Seller confirms that the identification details provided during registration are true and belong to them. The Platform records these details only to operate the partnership.',
+  '## 3. Seller Responsibilities',
+  'The Seller will keep their account information up to date, respond to orders and communications in reasonable time, and act honestly in all dealings through the Platform. The Seller is responsible for the products they list and for the commitments they make to customers.',
+  '## 4. Business Information Accuracy',
+  'The Seller confirms that their shop name, contact details, address and banking information are accurate and belong to their own business. If any information changes, the Seller will update it promptly or request the change from the Platform. Providing false or misleading information may lead to suspension of the account.',
+  '## 5. Product Quality Standards',
+  'The Seller will list products that are genuine, safe, and honestly described. Expired, damaged, counterfeit, illegal or harmful items must never be listed. Product images and descriptions should match the actual item delivered to the customer.',
+  '## 6. Product Listing Guidelines',
+  'Listings must use clear titles, correct categories, real photos and accurate prices and stock counts. The Seller will keep stock counts updated and will not list items they cannot supply. The Platform may review, request correction of, or remove listings that do not follow these guidelines.',
+  '## 7. Order Management Responsibilities',
+  'The Seller will accept assigned orders in reasonable time, keep order statuses updated honestly, and pack and prepare products carefully for delivery. If an order cannot be fulfilled, the Seller will inform the Platform promptly so the customer can be assisted.',
+  '## 8. Customer Service and Professional Conduct',
+  'The Seller will treat customers and Platform staff politely and professionally. Abusive language, harassment, discrimination or rude behaviour towards any customer or team member is not acceptable. The Seller will try to resolve customer issues fairly and quickly.',
+  '## 9. Prohibited Activities and Fraud Prevention',
+  'The Seller must not create fake orders, fake reviews, or manipulate sales figures; must not misuse customer data; must not sell prohibited items; and must not use the Platform for any illegal purpose. Fraud of any kind can lead to immediate termination and applicable legal action.',
+  '## 10. Account Security',
+  'The Seller is responsible for keeping their login PIN and account access confidential. The Seller must never share their PIN with anyone and must notify the Platform immediately if they suspect unauthorised access to their account.',
+  '## 11. Privacy and Confidentiality',
+  'The Seller will protect the privacy of customer information shared through orders and will use it only to complete deliveries and provide customer support. Business information exchanged between the Platform and the Seller should be kept confidential and not shared with third parties without permission.',
+  '## 12. Platform Policies and Guidelines',
+  'The Seller agrees to follow the Platform\'s published policies and guidelines, including product approval rules and listing standards, as updated from time to time. The Platform will inform sellers of important policy changes through notices or messages in the app.',
+  '## 13. Suspension and Termination',
+  'The Platform may suspend a seller account temporarily while a serious issue is investigated. Either party may end this partnership with reasonable notice. On termination, completed-order records and payment histories are preserved, and any settlement of the seller\'s account will follow the Platform\'s normal payment process.',
+  '## 14. Dispute Resolution',
+  'If a disagreement arises, both parties will first try to resolve it through friendly discussion with the Platform support team. If it cannot be resolved directly, it will be escalated to the Platform management for a fair review before any other step is taken.',
+  '## 15. Agreement Acceptance and Declaration',
+  'By signing this Agreement, the Seller declares that they have read all sections, understood them, and accept them voluntarily. The Seller accepts this Agreement in their own name and on behalf of their business. The acceptance date, signature and agreement version are recorded for both parties\' reference.',
+  '',
+  'This document is provided in fair and simple language for the convenience of both parties. The company reviews this Agreement before treating it as binding, and no unauthorised legal claims or registration details are represented here.'
+].join('\n');
+
+function activeAgreement_() {
+  var rows = allRows_('Agreements');
+  if (!rows.length) {
+    var first = { ID: nextId_('AGR'), Version: 1, Title: DEFAULT_AGREEMENT_TITLE, Body: DEFAULT_AGREEMENT_BODY, Status: 'Active', Created_By: 'system', Created_At: nowStr_() };
+    appendRow_('Agreements', first);
+    return first;
+  }
+  return rows.filter(function (a) { return a.Status === 'Active'; })[0] || rows[rows.length - 1];
+}
+
+function apiPublishAgreement(token, title, body) {
+  var s = auth_(token, 'admin');
+  title = String(title || '').trim().slice(0, 160);
+  body = String(body || '').trim();
+  if (!title) throw new Error('Agreement title is required.');
+  if (body.length < 200) throw new Error('Agreement text is too short. Paste the complete agreement.');
+  if (body.length > 45000) throw new Error('Agreement text is too long for the database. Please shorten it.');
+  var current = activeAgreement_();
+  if (current && String(current.Body) === body) throw new Error('This text is identical to the current version. Nothing to publish.');
+  var rows = allRows_('Agreements');
+  var maxV = 0;
+  rows.forEach(function (a) { maxV = Math.max(maxV, num_(a.Version)); });
+  if (current && current.Status === 'Active') updateRow_('Agreements', current._row, { Status: 'Archived' });
+  var v = { ID: nextId_('AGR'), Version: maxV + 1, Title: title, Body: body, Status: 'Active', Created_By: s.id, Created_At: nowStr_() };
+  appendRow_('Agreements', v);
+  logActivity_('admin', s.id, 'PUBLISH_AGREEMENT', 'Version ' + (maxV + 1) + ' published');
+  return { ok: true, version: maxV + 1, message: 'Agreement version ' + (maxV + 1) + ' published. Sellers must re-accept.' };
+}
+
+function acceptanceOf_(sellerId, version) {
+  return allRows_('Agreement_Acceptances').filter(function (a) {
+    return a.Seller_ID === sellerId && String(a.Version) === String(version) && a.Status === 'Active';
+  })[0] || null;
+}
+
+function apiGetDocuments(token) {
+  var s = auth_(token);
+  if (s.role !== 'seller') throw new Error('Use the admin agreements page.');
+  var seller = findRow_('Sellers', 'Seller_ID', s.id);
+  if (!seller) throw new Error('Seller not found.');
+  var shop = findRow_('Seller_Shops', 'Seller_ID', s.id) || {};
+  var cert = activeCert_(s.id) || null;
+  var autoIssued = false;
+  if (!cert && String(seller.Status) === 'Active') { cert = issueCertFor_(s.id, ''); autoIssued = true; }
+  var ag = activeAgreement_();
+  var acc = acceptanceOf_(s.id, ag.Version);
+  return {
+    brand: getSetting_('App_Settings', 'Brand_Name') || APP_NAME,
+    logo: getSetting_('App_Settings', 'Logo_URL') || '',
+    seller: {
+      sellerId: seller.Seller_ID, name: seller.Full_Name, mobile: seller.Mobile,
+      shopName: shop.Shop_Name || '', shopAddress: shop.Shop_Address || '',
+      registeredAt: seller.Registered_At, partnershipSince: seller.Approved_At || seller.Registered_At,
+      status: seller.Status
+    },
+    cert: cert ? { id: cert.ID, certNo: cert.Cert_No, status: cert.Status, issuedAt: cert.Issued_At, revokedAt: cert.Revoked_At } : null,
+    autoIssued: autoIssued,
+    agreement: { id: ag.ID, version: ag.Version, title: ag.Title, body: ag.Body, updatedAt: ag.Created_At },
+    acceptance: acc ? { agreementNo: acc.Agreement_No, signedName: acc.Signed_Name, acceptedAt: acc.Accepted_At, status: acc.Status, signatureUrl: acc.Signature_URL } : null,
+    ceo: { name: getSetting_('App_Settings', 'Ceo_Name') || 'Founder & CEO', signatureUrl: getSetting_('App_Settings', 'Ceo_Signature_URL') || '' }
+  };
+}
+
+function apiAcceptAgreement(token, signedName, signature) {
+  var s = auth_(token, 'seller');
+  var seller = findRow_('Sellers', 'Seller_ID', s.id);
+  if (!seller) throw new Error('Seller not found.');
+  signedName = String(signedName || '').trim().slice(0, 80);
+  if (!signedName) throw new Error('Type your full name to accept the agreement.');
+  if (String(seller.Full_Name || '').toLowerCase() !== signedName.toLowerCase()) throw new Error('Please type your full name exactly as registered: ' + seller.Full_Name);
+  if (!signature || String(signature).indexOf('data:image/') !== 0) throw new Error('Draw your signature in the box before accepting.');
+  if (String(signature).length > 90000) throw new Error('Signature image is too large. Please draw it again.');
+  var ag = activeAgreement_();
+  if (acceptanceOf_(s.id, ag.Version)) throw new Error('You have already accepted agreement version ' + ag.Version + '.');
+  var parts = String(signature).split(',');
+  var mime = (parts[0].match(/data:(image\/[a-z+]+);/) || [])[1] || 'image/jpeg';
+  var up = uploadFile_({ data: parts[1], mimeType: mime, name: 'agreement_signature' }, s.id, 'signature');
+  var acc = {
+    ID: nextId_('AAC'), Seller_ID: s.id, Agreement_ID: ag.ID, Version: ag.Version,
+    Agreement_No: 'AGR-' + String(ag.Version) + '-' + Date.now().toString(36).toUpperCase(),
+    Signature_FileID: up.fileId, Signature_URL: up.url, Signed_Name: signedName,
+    Accepted_At: nowStr_(), Status: 'Active'
+  };
+  appendRow_('Agreement_Acceptances', acc);
+  notify_('admin', '', 'account', 'Agreement Accepted', sellerFullName_(s.id) + ' accepted agreement version ' + ag.Version + ' (' + acc.Agreement_No + ').', s.id);
+  logActivity_('seller', s.id, 'AGREEMENT_ACCEPT', acc.Agreement_No + ' v' + ag.Version);
+  return { ok: true, agreementNo: acc.Agreement_No, acceptedAt: acc.Accepted_At, message: 'Agreement accepted. Thank you!' };
+}
+
+function apiGetAgreementsAdmin(token) {
+  auth_(token, 'admin');
+  var sellers = {};
+  allRows_('Sellers').forEach(function (x) { sellers[x.Seller_ID] = x; });
+  var versions = allRows_('Agreements').sort(function (a, b) { return num_(b.Version) - num_(a.Version); }).map(function (a) {
+    return { id: a.ID, version: a.Version, title: a.Title, status: a.Status, createdBy: a.Created_By, createdAt: a.Created_At, body: a.Body };
+  });
+  var acceptances = allRows_('Agreement_Acceptances').sort(function (a, b) { return String(b.Accepted_At).localeCompare(String(a.Accepted_At)); }).map(function (a) {
+    var sl = sellers[a.Seller_ID];
+    return {
+      id: a.ID, sellerId: a.Seller_ID, sellerName: sl ? sl.Full_Name : a.Seller_ID,
+      shop: shopName_(a.Seller_ID), version: a.Version, agreementNo: a.Agreement_No,
+      signedName: a.Signed_Name, acceptedAt: a.Accepted_At, status: a.Status, signatureUrl: a.Signature_URL
+    };
+  });
+  var certs = allRows_('Certificates').sort(function (a, b) { return String(b.Issued_At).localeCompare(String(a.Issued_At)); }).map(function (c) {
+    var sl = sellers[c.Seller_ID];
+    return { id: c.ID, certNo: c.Cert_No, sellerId: c.Seller_ID, sellerName: sl ? sl.Full_Name : c.Seller_ID, shop: shopName_(c.Seller_ID), status: c.Status, issuedAt: c.Issued_At, revokedAt: c.Revoked_At };
+  });
+  return { versions: versions, acceptances: acceptances, certificates: certs, current: versions.filter(function (v) { return v.status === 'Active'; })[0] || null };
+}
+
+/* ============================== PUBLIC CERTIFICATE VERIFICATION ============================== */
+
+function h_(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function verifyPage_(certNo) {
+  var c = certNo ? findRow_('Certificates', 'Cert_No', String(certNo).trim()) : null;
+  var inner;
+  if (!c) {
+    inner = '<div class="v-badge bad">NOT FOUND</div><h1>Certificate Not Verified</h1><p>No certificate exists with the number ' + h_(certNo || '(empty)') + '. Check the number printed on the certificate.</p>';
+  } else {
+    var shop = shopName_(c.Seller_ID);
+    var ok = c.Status === 'Active';
+    inner = '<div class="v-badge ' + (ok ? 'good' : 'bad') + '">' + (ok ? 'VERIFIED' : h_(c.Status.toUpperCase())) + '</div>' +
+      '<h1>BLYNZO Seller Partnership Certificate</h1>' +
+      '<div class="v-row"><span>Certificate No.</span><b>' + h_(c.Cert_No) + '</b></div>' +
+      '<div class="v-row"><span>Business</span><b>' + h_(shop || 'Registered Seller') + '</b></div>' +
+      '<div class="v-row"><span>Status</span><b>' + h_(c.Status) + '</b></div>' +
+      '<div class="v-row"><span>Issued On</span><b>' + h_(String(c.Issued_At).slice(0, 10)) + '</b></div>' +
+      (ok ? '<p class="v-ok">This certificate number is genuine and was issued by BLYNZO.</p>' : '<p class="v-no">This certificate is no longer active.</p>');
+  }
+  return HtmlService.createHtmlOutput(
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BLYNZO - Certificate Verification</title>' +
+    '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A0A0A;font-family:Georgia,serif;color:#F5F0E4;padding:24px;box-sizing:border-box}' +
+    '.card{max-width:430px;width:100%;background:#111;border:1px solid #C9A227;border-radius:18px;padding:34px 28px;box-shadow:0 20px 60px rgba(0,0,0,.6)}' +
+    '.brand{letter-spacing:6px;font-weight:700;color:#E7C45B;font-size:20px;text-align:center;margin-bottom:4px}' +
+    '.sub{text-align:center;color:#8E8E93;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:22px}' +
+    '.v-badge{display:inline-block;padding:7px 18px;border-radius:99px;font-weight:700;font-size:12px;letter-spacing:2px;margin-bottom:16px}' +
+    '.v-badge.good{background:#E4F8EA;color:#1B7A38}.v-badge.bad{background:#FFE9E8;color:#C21E14}' +
+    'h1{font-size:19px;color:#F5F0E4;margin:0 0 18px;line-height:1.4}' +
+    '.v-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #2A2A2A;font-size:14px}' +
+    '.v-row span{color:#9B9B93}.v-row b{color:#E7C45B;text-align:right}' +
+    'p{font-size:13px;line-height:1.6;color:#B9B9B0;margin:18px 0 0}.v-ok{color:#7FD68A}.v-no{color:#E58A84}' +
+    '.ft{margin-top:26px;text-align:center;color:#5E666B;font-size:11px;letter-spacing:1.5px}</style></head><body>' +
+    '<div class="card"><div class="brand">BLYNZO</div><div class="sub">Certificate Verification</div>' + inner +
+    '<div class="ft">TOGETHER WE GROW. TOGETHER WE SUCCEED.</div></div></body></html>');
 }

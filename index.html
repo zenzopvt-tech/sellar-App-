@@ -238,6 +238,52 @@
     @keyframes sk{to{background-position:-135% 0}}
 
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    /* ---------- v2 additions: chat, balances, my documents ---------- */
+    .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+    .bub-row{display:flex;gap:8px;align-items:flex-end}
+    .bub-row.me{flex-direction:row-reverse}
+    .bub-row .avatar.sm{width:30px;height:30px;font-size:12px}
+    .bub-row .spacer{width:30px;flex:0 0 auto}
+    .bub-row .bub{max-width:78%}
+    .chat-day{align-self:center;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted);background:var(--gray-soft);border-radius:99px;padding:4px 12px;margin:6px 0}
+    .kpi-row{display:flex;flex-direction:column;gap:0}
+    .avatar.lg{width:52px;height:52px;font-size:18px}
+    .sig-wrap{background:#fff;border:2px dashed var(--line);border-radius:var(--r);position:relative}
+    .sig-wrap canvas{width:100%;height:170px;touch-action:none;border-radius:var(--r);display:block}
+    .sig-tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .doc-agree{background:#fff;border:1.5px solid var(--line);border-radius:var(--r-lg);padding:18px 16px;max-height:520px;overflow-y:auto;font-size:14px;line-height:1.65}
+    .doc-agree h4{font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.6px;margin:16px 0 5px;color:var(--black);border-bottom:2px solid var(--lime);display:inline-block;padding-bottom:2px}
+    .doc-agree h4:first-child{margin-top:0}
+    .doc-agree p{margin:0 0 10px;color:#2B2B30}
+    .cert{background:#0A0A0A;border-radius:var(--r-lg);padding:10px;box-shadow:var(--shadow)}
+    .cert-in{border:2px solid #C9A227;outline:1px solid rgba(201,162,39,.4);outline-offset:-7px;border-radius:10px;padding:22px 16px;text-align:center;color:#F5F0E4;font-family:Cinzel,serif;position:relative;overflow:hidden}
+    .cert-logo{width:54px;height:54px;margin:0 auto 10px;border-radius:14px;background:#C9A227;color:#0A0A0A;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center}
+    .cert-logo img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+    .cert-brand{font-size:22px;font-weight:900;letter-spacing:7px;color:#E7C45B}
+    .cert-title{font-size:14px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin:8px 0 4px;color:#fff}
+    .cert-rule{width:130px;height:1.5px;background:linear-gradient(90deg,transparent,#C9A227,transparent);margin:10px auto}
+    .cert-sub{font-size:9.5px;letter-spacing:3.5px;color:#B9B9B0;margin:10px 0 4px}
+    .cert-name{font-size:23px;font-weight:900;color:#fff;letter-spacing:.5px}
+    .cert-shop{font-size:13px;color:#E7C45B;font-weight:700;margin:2px 0 10px}
+    .cert-p{font-family:Georgia,serif;font-size:11.5px;line-height:1.65;color:#C9C9C0;max-width:520px;margin:0 auto 6px;text-align:center}
+    .cert-welcome{font-size:13px;font-weight:900;letter-spacing:2.5px;color:#E7C45B;margin:12px 0}
+    .cert-meta{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;max-width:430px;margin:6px auto 14px;text-align:left}
+    .cert-meta div{display:flex;justify-content:space-between;font-size:10.5px;border-bottom:1px solid rgba(201,162,39,.3);padding:4px 0;font-family:Arial,sans-serif}
+    .cert-meta span{color:#9B9B93}.cert-meta b{color:#F0E6C8}
+    .cert-sig{display:flex;justify-content:flex-end;margin:6px 14px 0 0}
+    .cert-sigbox{text-align:center;min-width:170px}
+    .cert-sigimg{height:46px;display:flex;align-items:center;justify-content:center}
+    .cert-sigimg img{max-height:46px;max-width:160px;object-fit:contain}
+    .cert-signame{font-family:'Great Vibes',cursive;font-size:27px;color:#F5F0E4;line-height:1.1}
+    .cert-sigline{border-top:1.5px solid #C9A227;margin:3px 0 4px}
+    .cert-sigrole{font-size:10px;letter-spacing:2px;color:#B9B9B0;text-transform:uppercase;font-family:Arial,sans-serif}
+    .cert-seal{display:inline-block;border:1.5px solid #C9A227;border-radius:99px;padding:6px 16px;font-size:9px;letter-spacing:2.5px;color:#E7C45B;margin-top:12px}
+    .cert-motto{font-size:10px;letter-spacing:3px;color:#8E8E93;margin-top:10px;font-family:Arial,sans-serif}
+  </style>
 </head>
 <body>
   <div id="auth-root"></div>
@@ -2144,6 +2190,24 @@ PAGES.commission = function () {
         stat(money(totalComm), 'Total Commission (Completed)', ''+ic('key')+'') + stat(money(totalEarn), 'Total Earnings', ''+ic('pay')+'', 1) + '</div>' +
         '<div class="sec-h">Order-wise Commission</div>' + (orderRows ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Order</th><th>Date</th><th>Amount</th><th>Rate</th><th>Commission</th><th>Earning</th></tr>' + orderRows + '</table></div>' : '<div class="empty"><div class="e-ic">'+ic('money')+'</div>No completed orders yet.</div>') +
         '<div class="sec-h">Commission History</div>' + (histRows ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Set On</th><th>Scope</th><th>%</th><th>Effective</th><th>State</th></tr>' + histRows + '</table></div>' : '<div class="empty">No commission history yet.</div>');
+      call('apiGetCommissionLedger', S.token, '', '', '').then(function (led) {
+        var box = document.createElement('div');
+        box.innerHTML = '<div class="cards c3">' +
+          V2STAT(money(led.available), 'Available Balance', ''+ic('wallet')+'', 1) +
+          V2STAT(money(led.totalCommission), 'Total Commission', ''+ic('money')+'') +
+          V2STAT(money(led.pending), 'Pending Commission', ''+ic('clock')+'') + '</div>';
+        var host = $('content');
+        if (host.children.length > 1) host.insertBefore(box, host.children[1]);
+        var lrows = (led.ledger || []).map(function (r) {
+          var a = Number(r.Amount || 0);
+          return '<tr><td>' + esc(String(r.Created_At).slice(0, 16)) + '</td><td>' + esc(r.Type) + '</td>' +
+            '<td style="color:' + (a >= 0 ? '#1B7A38' : '#C21E14') + ';font-weight:800">' + (a >= 0 ? '+' : '') + money(a) + '</td>' +
+            '<td>' + money(r.Balance_After) + '</td><td>' + esc(r.Note || '-') + '</td></tr>';
+        }).join('');
+        var hist = document.createElement('div');
+        hist.innerHTML = '<div class="sec-h">Balance Adjustments (by Admin)</div>' + (lrows ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Note</th></tr>' + lrows + '</table></div>' : '<div class="empty"><div class="e-ic">'+ic('wallet')+'</div>No balance adjustments yet.</div>');
+        host.appendChild(hist);
+      }).catch(function () {});
     });
   });
 };
@@ -2225,8 +2289,9 @@ function adminThreadList() {
       return (String(t.shopName || '') + ' ' + String(t.sellerId) + ' ' + String(t.last || '')).toLowerCase().indexOf(q) >= 0;
     });
     var rows = shown.map(function (t) {
-      return '<div class="list-item"><div class="li-top"><div class="avatar">' + esc(String(t.shopName || t.sellerId || 'S').slice(0, 1).toUpperCase()) + (t.unread ? '<span class="badge">' + t.unread + '</span>' : '') + '</div>' +
-        '<div class="grow"><div class="li-title">' + esc(t.shopName || t.sellerId) + ' <span class="chip black">' + esc(t.sellerId) + '</span></div>' +
+      var av = t.photo ? '<img src="' + esc(t.photo) + '" onerror="this.remove()" alt="">' : esc(String(t.sellerName || t.shopName || t.sellerId || 'S').slice(0, 1).toUpperCase());
+      return '<div class="list-item"><div class="li-top"><div class="avatar">' + av + (t.unread ? '<span class="badge">' + t.unread + '</span>' : '') + '</div>' +
+        '<div class="grow"><div class="li-title">' + esc(t.sellerName || t.shopName || t.sellerId) + ' <span class="chip black">' + esc(t.sellerId) + '</span></div>' +
         '<div class="li-sub">' + (t.last ? esc(String(t.last)).slice(0, 70) : 'Start the conversation') + (t.lastAt ? ' &bull; ' + esc(timeAgo(t.lastAt)) : '') + '</div></div></div>' +
         '<div class="li-actions"><button class="btn btn-lime btn-sm" onclick="go(\'messages\',{sellerId:\'' + t.sellerId + '\'})">' + ic('chat') + ' Open Chat</button></div></div>';
     }).join('');
@@ -2273,11 +2338,14 @@ function renderMessageThread(quiet) {
     if (S.page !== 'messages') return;
     MSG.all = msgs || [];
     if (!$('msg-chat')) {
-      var title = S.role === 'admin' ? MSG.sellerId : 'Admin (BLYNZO Support)';
+      var th = (S.cache.threads || []).filter(function (t) { return t.sellerId === MSG.sellerId; })[0];
+      var title = S.role === 'admin' ? ((th && (th.sellerName || th.shopName)) || MSG.sellerId) : 'Admin (BLYNZO Support)';
+      var photo = (S.role === 'admin' && th) ? (th.photo || '') : '';
+      var avatarInner = photo ? '<img src="' + esc(photo) + '" onerror="this.remove()" alt="">' : esc(String(S.role === 'admin' ? title : 'A').slice(0, 1).toUpperCase());
       $('content').innerHTML =
         '<div class="page-title chat-title"><span class="icon-btn back" onclick="exitThread()" aria-label="Back">' + ic('chevleft') + '</span>' +
-        '<div class="avatar">' + esc(String(S.role === 'admin' ? MSG.sellerId : 'A').slice(0, 1).toUpperCase()) + '</div>' +
-        '<div class="grow"><div class="ct">' + esc(title) + '</div><div class="cs">' + (S.role === 'admin' ? 'Private conversation' : 'Message BLYNZO admin') + '</div></div></div>' +
+        '<div class="avatar lg">' + avatarInner + '</div>' +
+        '<div class="grow"><div class="ct">' + esc(title) + '</div><div class="cs">' + (S.role === 'admin' ? 'Private conversation' + (MSG.sellerId ? ' - ' + MSG.sellerId : '') : 'Message BLYNZO admin') + '</div></div></div>' +
         '<div class="searchbar">' + ic('search', 'sb-ic') + '<input id="msg-s" placeholder="Search in this conversation..." value="' + esc(MSG.search) + '" oninput="MSG.search=this.value;paintMsgs(false)"></div>' +
         '<div class="panel chat-panel"><div class="chat" id="msg-chat"></div>' +
         '<div class="attach-row" id="msg-attach" style="display:none"></div>' +
@@ -2300,13 +2368,19 @@ function paintMsgs(scroll) {
   var q = (MSG.search || '').toLowerCase();
   var shown = MSG.all.filter(function (m) { return !q || String(m.Body || '').toLowerCase().indexOf(q) >= 0; });
   var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  var lastDay = '';
   box.innerHTML = shown.map(function (m) {
     var mine = (m.From_Role === S.role);
+    var day = String(m.Sent_At || '').slice(0, 10);
+    var dayHtml = (day && day !== lastDay) ? '<div class="chat-day">' + esc(day) + '</div>' : '';
+    lastDay = day;
     var img = m.Image_URL ? '<img class="msg-img" src="' + esc(m.Image_URL) + '" onclick="window.open(\'' + esc(m.Image_URL) + '\',\'_blank\')" alt="attachment">' : '';
     var unreadTag = (!mine && String(m.Read_Flag) === 'no') ? '<span class="chip amber">UNREAD</span>' : '';
-    return '<div class="bub ' + (mine ? 'me' : 'them') + '"><div class="who">' + esc(m.From_Name) + '</div>' + img +
+    var av = (!mine && m.Photo) ? '<div class="avatar sm"><img src="' + esc(m.Photo) + '" onerror="this.remove()" alt=""></div>' : '<div class="avatar sm">' + esc(String(m.From_Name || 'B').slice(0, 1).toUpperCase()) + '</div>';
+    var bub = '<div class="bub ' + (mine ? 'me' : 'them') + '"><div class="who">' + esc(m.From_Name) + '</div>' + img +
       (m.Body ? '<div class="body">' + esc(m.Body) + '</div>' : '') +
-      '<div class="when">' + esc(m.Sent_At) + ' ' + unreadTag + '</div></div>';
+      '<div class="when">' + esc(String(m.Sent_At || '').slice(11, 16)) + ' &bull; ' + esc(day) + ' ' + unreadTag + '</div></div>';
+    return dayHtml + '<div class="bub-row' + (mine ? ' me' : '') + '">' + (mine ? bub : av + bub) + '</div>';
   }).join('') || '<div class="empty">' + (MSG.search ? 'No messages match your search.' : 'No messages yet. Say hello.') + '</div>';
   if (scroll && (atEnd || shown.length <= 10)) box.scrollTop = box.scrollHeight;
   var ar = $('msg-attach');
@@ -2454,6 +2528,8 @@ function adminSettings() {
       '<div class="panel"><h3>General / Branding</h3>' + buildFields([
         { k:'Brand_Name', label:'Brand Name', def:app.Brand_Name || 'BLYNZO' },
         { k:'Logo_URL', label:'Logo URL', def:app.Logo_URL || '', hint:'Paste a hosted image URL (Drive/CDN). Shown in header and login.' },
+        { k:'Ceo_Signature_URL', label:'CEO Signature Image URL', def:app.Ceo_Signature_URL || '', hint:'Transparent PNG (https link) of the real Founder & CEO signature. Shown on seller certificates.' },
+        { k:'Ceo_Name', label:'CEO Name', def:app.Ceo_Name || '', hint:'Name printed under the signature, e.g. Founder & CEO.' },
         { k:'App_Name', label:'App Name', def:app.App_Name || 'BLYNZO Seller Partner' },
         { k:'App_Description', label:'App Description', def:app.App_Description || '', type:'textarea' },
         { k:'Contact_Number', label:'Contact Number', def:app.Contact_Number || '' },
@@ -2490,7 +2566,7 @@ function adminSettings() {
       '<button class="btn btn-ghost btn-sm" onclick="exportData(\'logs\')">Export Audit Logs</button></div>' +
       '<div class="hint">PIN hashes and bank account numbers are excluded from exports (marked PROTECTED). Regular sheet copies serve as backups.</div></div>';
     $('gen-go').onclick = function () {
-      var keys = ['Brand_Name', 'Logo_URL', 'App_Name', 'App_Description', 'Contact_Number', 'Email', 'Business_Address', 'Currency'];
+      var keys = ['Brand_Name', 'Logo_URL', 'Ceo_Signature_URL', 'Ceo_Name', 'App_Name', 'App_Description', 'Contact_Number', 'Email', 'Business_Address', 'Currency'];
       var out = {};
       keys.forEach(function (k) { out[k] = $('f_' + k).value; });
       call('apiSaveAppSettings', S.token, out).then(function (r) { toast(r.message, 'ok'); enterShell(); }).catch(function () {});
@@ -2534,6 +2610,352 @@ PAGES.logs = function () {
       (pg.slice.length ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Time</th><th>Role</th><th>Actor</th><th>Action</th><th>Details</th></tr>' + rows + '</table></div>' + pg.pager : '<div class="empty"><div class="e-ic">'+ic('doc')+'</div>No log entries for this filter.</div>');
   });
 };
+
+/* ================= V2 ADDITIONS: balances, documents, certificates, agreement ================= */
+ICONS.wallet = '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/>';
+ICONS.share = '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.4 10.8 15.2 6.9"/><path d="M8.4 13.2 15.2 17.1"/>';
+ICONS.pen = '<path d="M4 20l1.2-4.2L16.6 4.4a1.9 1.9 0 0 1 2.7 0l.3.3a1.9 1.9 0 0 1 0 2.7L8.2 18.8 4 20z"/>';
+NAV.admin.push(['balances', 'Balances', '' + ic('wallet') + '']);
+NAV.admin.push(['certdocs', 'Certificates', '' + ic('shield') + '']);
+NAV.seller.push(['documents', 'My Documents', '' + ic('doc') + '']);
+
+/* ---------- admin: commission balances ---------- */
+var V2STAT = function (n, l, icon, lime) { return '<div class="card stat' + (lime ? ' lime' : '') + '"><span class="ic">' + icon + '</span><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; };
+PAGES.balances = function () {
+  return call('apiGetCommissionBalances', S.token).then(function (d) {
+    S.cache.balSellers = d.sellers || [];
+    var t = d.totals;
+    var q = (S.cache['bal_q'] || '').toLowerCase();
+    var shown = d.sellers.filter(function (s) { return !q || (String(s.name) + ' ' + String(s.shop) + ' ' + String(s.sellerId)).toLowerCase().indexOf(q) >= 0; });
+    var pg = paginate('balances', shown);
+    var rows = pg.slice.map(function (s) {
+      return '<tr><td><b>' + esc(s.name) + '</b><br><span class="hint">' + esc(s.shop || '') + ' ' + esc(s.sellerId) + '</span></td>' +
+        '<td>' + money(s.earned) + '</td><td>' + money(s.added) + '</td><td>' + money(s.deducted) + '</td>' +
+        '<td><b>' + money(s.available) + '</b></td><td>' + money(s.pending) + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-lime btn-sm" onclick="balAdjust(\'' + s.sellerId + '\')">Adjust</button> ' +
+        '<button class="btn btn-ghost btn-sm" onclick="balHistory(\'' + s.sellerId + '\')">History</button></td></tr>';
+    }).join('');
+    var tot = '<tr><td><b>All Sellers</b></td><td>' + money(t.earned) + '</td><td>' + money(t.added) + '</td><td>' + money(t.deducted) + '</td><td><b>' + money(t.available) + '</b></td><td>' + money(t.pending) + '</td><td></td></tr>';
+    $('content').innerHTML =
+      '<div class="page-title">Commission Balances</div>' +
+      '<div class="cards c3">' +
+      V2STAT(money(t.added), 'Total Balance Added', '' + ic('plus') + '') +
+      V2STAT(money(t.deducted), 'Total Balance Deducted', '' + ic('trash') + '') +
+      V2STAT(money(t.available), 'Total Available Balance', '' + ic('wallet') + '', 1) +
+      V2STAT(money(t.pending), 'Pending Commission', '' + ic('clock') + '') + '</div>' +
+      '<div class="banner lime">Every balance change below is recorded permanently in the Seller_Commissions ledger. Nothing is added automatically - only your manual entries create balance. Each seller has a fully separate account.</div>' +
+      '<div class="searchbar">' + ic('search', 'sb-ic') + '<input id="bal-q" placeholder="Search seller name, shop or ID..." value="' + esc(S.cache['bal_q'] || '') + '" onkeydown="if(event.key===\'Enter\'){S.cache[\'bal_q\']=this.value;S.cache[\'pg_balances\']=1;refresh();}"></div>' +
+      dateFilterBar('bal_d') +
+      (rows ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Seller</th><th>Total Commission</th><th>Balance Added</th><th>Balance Deducted</th><th>Available Balance</th><th>Pending Commission</th><th></th></tr>' + rows + tot + '</table></div>' + pg.pager : '<div class="empty"><div class="e-ic">' + ic('wallet') + '</div>No sellers found.</div>');
+  });
+};
+function balAdjust(sellerId) {
+  var sellers = S.cache.balSellers || [];
+  var sel = sellerId ? '' : '<label class="req">Seller</label><select id="bal-seller"><option value="">Select Seller</option>' + sellers.map(function (s) { return '<option value="' + esc(s.sellerId) + '">' + esc(s.name) + ' (' + esc(s.sellerId) + ') - Available ' + money(s.available) + '</option>'; }).join('') + '</select>';
+  openModal('<h3>Adjust Commission Balance</h3>' + sel +
+    '<label class="req">Action</label><select id="bal-type"><option value="Credit">Credit - add money</option><option value="Debit">Debit - deduct money</option><option value="Set">Set - set exact balance</option></select>' +
+    '<label class="req">Amount</label><input type="number" id="bal-amount" min="0" step="0.01">' +
+    '<label>Note</label><input id="bal-note" maxlength="300" placeholder="Reason / reference (stored permanently)">' +
+    '<div class="hint">Credit adds the amount. Debit removes it (cannot exceed the balance). Set replaces the balance with the exact amount. Every entry creates a permanent history record and the seller is notified.</div>' +
+    '<div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-lime" id="bal-go">Apply</button></div>');
+  $('bal-go').onclick = function () {
+    var sid = sellerId || $('bal-seller').value;
+    if (!sid) { toast('Select a seller.', 'err'); return; }
+    if (!String($('bal-amount').value).trim()) { toast('Enter an amount.', 'err'); return; }
+    call('apiAdjustCommissionBalance', S.token, sid, $('bal-type').value, $('bal-amount').value, $('bal-note').value).then(function (r) {
+      closeModal(); toast(r.message, 'ok'); refresh();
+    }).catch(function () {});
+  };
+}
+function balHistory(sellerId) {
+  var df = dFilterArgs('bal_d');
+  var from = df[0] === 'custom' ? df[1] : '';
+  var to = df[0] === 'custom' ? df[2] : '';
+  call('apiGetCommissionLedger', S.token, sellerId, from, to).then(function (d) {
+    var rows = d.ledger.map(function (r) {
+      var a = Number(r.Amount || 0);
+      return '<tr><td>' + esc(String(r.Created_At).slice(0, 16)) + '</td><td>' + esc(r.Type) + '</td>' +
+        '<td style="color:' + (a >= 0 ? '#1B7A38' : '#C21E14') + ';font-weight:800">' + (a >= 0 ? '+' : '') + money(a) + '</td>' +
+        '<td>' + money(r.Balance_After) + '</td><td>' + esc(r.Note || '-') + '</td><td>' + esc(r.Created_By || '-') + '</td></tr>';
+    }).join('');
+    openModal('<h3>Commission History - ' + esc(d.name) + '</h3>' +
+      '<div class="cards c3" style="margin-bottom:12px">' +
+      V2STAT(money(d.totalCommission), 'Total Commission', '' + ic('money') + '', 1) +
+      V2STAT(money(d.available), 'Available Balance', '' + ic('wallet') + '') +
+      V2STAT(money(d.pending), 'Pending Commission', '' + ic('clock') + '') + '</div>' +
+      '<div class="kv"><b>Balance Added</b><span>' + money(d.added) + '</span></div>' +
+      '<div class="kv"><b>Balance Deducted</b><span>' + money(d.deducted) + '</span></div>' +
+      (rows ? '<div class="tbl-wrap" style="max-height:300px;overflow-y:auto"><table class="tbl"><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Note</th><th>By</th></tr>' + rows + '</table></div>' : '<div class="empty"><div class="e-ic">' + ic('wallet') + '</div>No manual adjustments yet. The date filter above applies here too.</div>') +
+      '<div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>');
+  }).catch(function () {});
+}
+
+/* ---------- print / pdf helpers ---------- */
+var CERT_PRINT_CSS = '@page{size:A4 landscape;margin:0}body{margin:0;background:#0A0A0A}' +
+  '.cert{width:297mm;height:210mm;box-sizing:border-box;padding:6mm;border-radius:0;box-shadow:none}' +
+  '.cert-in{height:100%;box-sizing:border-box;padding:14mm 12mm}' +
+  '.cert-brand{font-size:36px;letter-spacing:12px}.cert-title{font-size:20px}.cert-name{font-size:36px}' +
+  '.cert-shop{font-size:16px}.cert-p{font-size:13.5px}.cert-meta{font-size:12px;max-width:480px}.cert-meta div{font-size:12px}' +
+  '.cert-sigimg img{max-height:64px}.cert-signame{font-size:34px}.cert-seal{font-size:11px}.cert-motto{font-size:11.5px}' +
+  '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+var AGR_PRINT_CSS = '@page{size:A4 portrait;margin:16mm 15mm}body{margin:0;font-family:Georgia,serif;color:#15151A;font-size:12.5px;line-height:1.6}' +
+  '.a-head{text-align:center;border-bottom:3px double #C9A227;padding-bottom:12px;margin-bottom:14px}' +
+  '.a-brand{font-family:Cinzel,serif;font-size:26px;font-weight:900;letter-spacing:8px;color:#0A0A0A}' +
+  '.a-title{font-family:Cinzel,serif;font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:6px 0 12px}' +
+  '.a-meta{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px}' +
+  '.a-meta th{text-align:left;background:#F7F3E6;border:1px solid #C9A227;padding:5px 8px;color:#5B4A00;width:14%}' +
+  '.a-meta td{text-align:left;border:1px solid #C9A227;padding:5px 8px}' +
+  '.a-body h4{font-family:Cinzel,serif;font-size:13px;letter-spacing:.5px;margin:14px 0 4px;color:#0A0A0A;border-bottom:1.5px solid #C9A227;display:inline-block;padding-bottom:2px}' +
+  '.a-body p{margin:0 0 8px;text-align:justify}' +
+  '.a-sig{display:flex;justify-content:space-between;gap:30px;margin-top:26px;page-break-inside:avoid}' +
+  '.a-sig > div{text-align:center;min-width:200px}' +
+  '.a-sig img{max-height:60px;max-width:180px;object-fit:contain;display:block;margin:0 auto}' +
+  '.a-sline{border-top:1.5px solid #0A0A0A;margin:8px 0 4px}' +
+  '.a-sig b{font-size:13px}.a-sig div div{font-size:10.5px;color:#555}' +
+  '.a-pend{font-style:italic;color:#7A4A00;border:1px dashed #C9A227;padding:10px;text-align:center}' +
+  '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+function printDoc(title, bodyHtml, css) {
+  var w = window.open('', '_blank');
+  if (!w) { toast('Allow pop-ups, then use "Save as PDF" in the print dialog.', 'err'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + title + '</title>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Great+Vibes&display=swap" rel="stylesheet">' +
+    '<style>' + css + '</style></head><body>' + bodyHtml + '</body></html>');
+  w.document.close();
+  setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 800);
+}
+function verifyUrl(no) { return location.href.split('?')[0].split('#')[0] + '?page=verify&cert=' + encodeURIComponent(no || ''); }
+
+/* ---------- seller: my documents ---------- */
+function certHtml(d) {
+  var brand = d.brand || 'BLYNZO';
+  var s = d.seller, c = d.cert || {};
+  var meta = [['Certificate No.', c.certNo || '-'], ['Seller ID', s.sellerId], ['Partnership Since', String(s.partnershipSince || '').slice(0, 10) || '-'], ['Issue Date', String(c.issuedAt || '').slice(0, 10) || '-']];
+  return '<div class="cert"><div class="cert-in">' +
+    '<div class="cert-logo">' + (d.logo ? '<img src="' + esc(d.logo) + '" onerror="this.remove()">' : 'B') + '</div>' +
+    '<div class="cert-brand">' + esc(brand).toUpperCase() + '</div>' +
+    '<div class="cert-title">Certificate of Seller Partnership</div>' +
+    '<div class="cert-rule"></div>' +
+    '<div class="cert-sub">PROUDLY PRESENTED TO</div>' +
+    '<div class="cert-name">' + esc(s.name) + '</div>' +
+    '<div class="cert-shop">' + esc(s.shopName || '') + '</div>' +
+    '<p class="cert-p">This certificate is proudly awarded in recognition of your successful registration and association as an Official Seller Partner with ' + esc(brand) + '.</p>' +
+    '<p class="cert-p">We welcome you to the ' + esc(brand) + ' Partner Network and look forward to building a strong, trusted and successful business relationship together.</p>' +
+    '<p class="cert-p">Your partnership represents our shared commitment to quality, trust, customer satisfaction and business excellence.</p>' +
+    '<div class="cert-welcome">WELCOME TO THE ' + esc(brand).toUpperCase() + ' FAMILY.</div>' +
+    '<div class="cert-meta">' + meta.map(function (m) { return '<div><span>' + esc(m[0]) + '</span><b>' + esc(m[1]) + '</b></div>'; }).join('') + '</div>' +
+    '<div class="cert-sig"><div class="cert-sigbox">' +
+    (d.ceo.signatureUrl ? '<div class="cert-sigimg"><img src="' + esc(d.ceo.signatureUrl) + '" onerror="this.remove()"></div>' : '<div class="cert-signame">' + esc(d.ceo.name) + '</div>') +
+    '<div class="cert-sigline"></div><div class="cert-sigrole">Authorized Signature</div><div class="cert-sigrole">' + esc(d.ceo.name) + ' &bull; Founder &amp; CEO</div><div class="cert-sigrole">' + esc(brand) + '</div>' +
+    '</div></div>' +
+    '<div class="cert-seal">OFFICIALLY RECOGNIZED SELLER PARTNER</div>' +
+    '<div class="cert-motto">Together We Grow. Together We Succeed.</div>' +
+    '</div></div>';
+}
+function agreeHtml(body) {
+  var lines = String(body || '').split('\n');
+  var out = '';
+  lines.forEach(function (ln) {
+    var t = ln.trim();
+    if (!t) return;
+    if (t.slice(0, 3) === '## ') out += '<h4>' + esc(t.slice(3)) + '</h4>';
+    else out += '<p>' + esc(t) + '</p>';
+  });
+  return out;
+}
+PAGES.documents = function () {
+  return call('apiGetDocuments', S.token).then(function (d) {
+    var cert = d.cert, acc = d.acceptance;
+    var certCard = cert ?
+      certHtml(d) +
+      '<div class="kv" style="margin-top:12px"><b>Certificate No.</b><span>' + esc(cert.certNo) + ' ' + statusChip(cert.status) + '</span></div>' +
+      '<div class="kv"><b>Issued On</b><span>' + esc(String(cert.issuedAt).slice(0, 10)) + '</span></div>' +
+      '<div class="mt" style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-lime btn-sm" onclick="certPdf()">' + ic('download') + ' Download Certificate PDF</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="certShare()">' + ic('share') + ' Share</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="certPdf()">' + ic('print') + ' Print</button></div>'
+      : '<div class="empty"><div class="e-ic">' + ic('shield') + '</div>Your certificate will appear here once Admin approves your account.</div>';
+    var signArea = acc ?
+      '<div class="banner lime">' + ic('check') + ' You accepted this agreement on <b>' + esc(acc.acceptedAt) + '</b>. Agreement No: <b>' + esc(acc.agreementNo) + '</b>. Signed as <b>' + esc(acc.signedName) + '</b>.' +
+      (acc.signatureUrl ? ' <a href="' + esc(acc.signatureUrl) + '" target="_blank">View signature</a>' : '') + '</div>'
+      : '<div class="panel"><h3>Sign &amp; Accept</h3>' +
+        '<div class="sig-wrap"><canvas id="sigpad" width="600" height="200"></canvas></div>' +
+        '<div class="sig-tools"><span class="hint">Draw your signature inside the box above (use finger or mouse).</span><button class="btn btn-ghost btn-sm" onclick="sigClear()">Clear</button></div>' +
+        buildFields([{ k: 'signame', label: 'Type your full name (as registered)', req: 1 }]) +
+        '<div class="mt"><button class="btn btn-lime" onclick="agreementAccept()">' + ic('check') + ' I AGREE &amp; ACCEPT</button></div></div>';
+    $('content').innerHTML =
+      '<div class="page-title">My Documents</div>' +
+      '<div class="sec-h">Certificate of Seller Partnership</div>' + certCard +
+      '<div class="divider" style="margin:24px 0 4px"><span>SECTION 2</span></div>' +
+      '<div class="page-title" style="margin-bottom:6px">My Agreement</div>' +
+      '<div class="kv"><b>Agreement</b><span>' + esc(d.agreement.title) + ' - Version ' + esc(d.agreement.version) + '</span></div>' +
+      '<div class="kv"><b>Document</b><span>BLYNZO Seller Partnership Agreement (no commission terms)</span></div>' +
+      '<div class="doc-agree" style="margin-top:10px">' + agreeHtml(d.agreement.body) + '</div>' +
+      '<div style="margin-top:12px">' + signArea + '</div>' +
+      '<div class="mt" style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-lime btn-sm" onclick="agrPdf()">' + ic('download') + ' Download Agreement PDF</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="agrShare()">' + ic('share') + ' Share</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="agrPdf()">' + ic('print') + ' Print</button></div>' +
+      '<div class="kv" style="margin-top:12px"><b>Agreement Status</b><span>' + (acc ? statusChip('Active') + ' Accepted (v' + esc(d.agreement.version) + ')' : statusChip('Pending') + ' Pending acceptance') + '</span></div>' +
+      '<div class="kv"><b>Account Status</b><span>' + statusChip(d.seller.status) + '</span></div>' +
+      (d.agreement.updatedAt ? '<div class="hint">Agreement version published: ' + esc(String(d.agreement.updatedAt).slice(0, 16)) + '. A new version requires re-acceptance.</div>' : '');
+    initSigPad();
+  });
+};
+var SIG = { drawing: false, dirty: false, clear: null };
+function initSigPad() {
+  var c = $('sigpad');
+  if (!c) return;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#101014';
+  var pos = function (e) { var r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
+  var move = function (e) {
+    if (!SIG.drawing) return;
+    var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+    if (e.cancelable) e.preventDefault();
+  };
+  var up = function () { SIG.drawing = false; };
+  c.addEventListener('pointerdown', function (e) {
+    SIG.drawing = true; SIG.dirty = true;
+    var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    if (e.cancelable) e.preventDefault();
+  });
+  if (!SIG.bound) {
+    SIG.bound = true;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+  SIG.clear = function () { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); SIG.dirty = false; };
+}
+function sigClear() { if (SIG.clear) SIG.clear(); }
+function sigData() {
+  var c = $('sigpad');
+  if (!c || !SIG.dirty) return '';
+  var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  var inked = false;
+  for (var i = 0; i < d.length; i += 4) { if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) { inked = true; break; } }
+  if (!inked) return '';
+  var t = document.createElement('canvas'); t.width = 400; t.height = 140;
+  t.getContext('2d').drawImage(c, 0, 0, 400, 140);
+  return t.toDataURL('image/jpeg', 0.85);
+}
+function agreementAccept() {
+  var sig = sigData();
+  if (!sig) { toast('Draw your signature in the box first.', 'err'); return; }
+  var name = $('f_signame') ? $('f_signame').value.trim() : '';
+  if (!name) { toast('Type your full name below the signature.', 'err'); return; }
+  call('apiAcceptAgreement', S.token, name, sig).then(function (r) { toast(r.message, 'ok'); refresh(); }).catch(function () {});
+}
+function certPdf() {
+  call('apiGetDocuments', S.token).then(function (d) {
+    if (!d.cert) { toast('Certificate not issued yet.', 'err'); return; }
+    printDoc('BLYNZO Certificate ' + d.cert.certNo, certHtml(d), CERT_PRINT_CSS);
+  }).catch(function () {});
+}
+function certShare() {
+  call('apiGetDocuments', S.token).then(function (d) {
+    if (!d.cert) { toast('Certificate not issued yet.', 'err'); return; }
+    var link = verifyUrl(d.cert.certNo);
+    if (navigator.share) navigator.share({ title: 'BLYNZO Certificate ' + d.cert.certNo, text: 'Certificate of Seller Partnership - ' + d.seller.name + ' - verify here:', url: link }).catch(function () {});
+    else copyText(link);
+  }).catch(function () {});
+}
+function agrPdf() {
+  call('apiGetDocuments', S.token).then(function (d) {
+    var acc = d.acceptance;
+    var head = '<div class="a-head"><div class="a-brand">' + esc(d.brand || 'BLYNZO') + '</div><div class="a-title">' + esc(d.agreement.title) + '</div>' +
+      '<table class="a-meta"><tr><th>Seller ID</th><td>' + esc(d.seller.sellerId) + '</td><th>Name</th><td>' + esc(d.seller.name) + '</td></tr>' +
+      '<tr><th>Business</th><td>' + esc(d.seller.shopName || '-') + '</td><th>Phone</th><td>' + esc(d.seller.mobile || '-') + '</td></tr>' +
+      '<tr><th>Business Address</th><td>' + esc(d.seller.shopAddress || '-') + '</td><th>Registered On</th><td>' + esc(String(d.seller.registeredAt || '').slice(0, 10)) + '</td></tr>' +
+      '<tr><th>Agreement Version</th><td>v' + esc(d.agreement.version) + '</td><th>Agreement No.</th><td>' + esc(acc ? acc.agreementNo : 'Pending acceptance') + '</td></tr></table></div>';
+    var sig = acc ?
+      '<div class="a-sig"><div>' + (acc.signatureUrl ? '<img src="' + esc(acc.signatureUrl) + '">' : '') + '<div class="a-sline"></div><b>' + esc(acc.signedName) + '</b><div>Seller &bull; accepted on ' + esc(acc.acceptedAt) + '</div></div>' +
+      '<div>' + (d.ceo.signatureUrl ? '<img src="' + esc(d.ceo.signatureUrl) + '">' : '') + '<div class="a-sline"></div><b>' + esc(d.ceo.name) + '</b><div>Founder &amp; CEO &bull; ' + esc(d.brand || 'BLYNZO') + '</div></div></div>'
+      : '<p class="a-pend">Pending acceptance - open the BLYNZO Partner app, go to My Documents, draw your signature and tap I AGREE &amp; ACCEPT.</p>';
+    printDoc(d.agreement.title, head + '<div class="a-body">' + agreeHtml(d.agreement.body) + '</div>' + sig, AGR_PRINT_CSS);
+  }).catch(function () {});
+}
+function agrShare() {
+  call('apiGetDocuments', S.token).then(function (d) {
+    var text = d.agreement.title + ' (v' + d.agreement.version + ')' + (d.acceptance ? ' - accepted as ' + d.acceptance.signedName + ' (' + d.acceptance.agreementNo + ')' : ' - pending acceptance');
+    if (navigator.share) navigator.share({ title: 'BLYNZO Agreement', text: text, url: location.href.split('?')[0].split('#')[0] }).catch(function () {});
+    else copyText(text);
+  }).catch(function () {});
+}
+
+/* ---------- admin: certificates & agreement ---------- */
+PAGES.certdocs = function () {
+  return call('apiGetAgreementsAdmin', S.token).then(function (d) {
+    var cur = d.current;
+    var versions = d.versions.map(function (v) {
+      return '<tr><td><b>v' + esc(v.version) + '</b></td><td>' + esc(v.title) + '</td>' +
+        '<td>' + (v.status === 'Active' ? statusChip('Active') : '<span class="chip gray">Archived</span>') + '</td>' +
+        '<td>' + esc(String(v.createdAt).slice(0, 16)) + '</td><td>' + esc(v.createdBy || '-') + '</td></tr>';
+    }).join('');
+    var acc = d.acceptances.map(function (a) {
+      return '<tr><td><b>' + esc(a.sellerName) + '</b><br><span class="hint">' + esc(a.shop || '') + ' ' + esc(a.sellerId) + '</span></td>' +
+        '<td>' + esc(a.agreementNo) + '<br><span class="hint">version ' + esc(a.version) + '</span></td>' +
+        '<td>' + esc(a.signedName) + '</td><td>' + esc(a.acceptedAt) + '</td>' +
+        '<td>' + (a.signatureUrl ? '<a class="btn btn-ghost btn-sm" href="' + esc(a.signatureUrl) + '" target="_blank">View</a>' : '-') + '</td></tr>';
+    }).join('');
+    var certs = d.certificates.map(function (c) {
+      return '<tr><td><b>' + esc(c.sellerName) + '</b><br><span class="hint">' + esc(c.sellerId) + '</span></td>' +
+        '<td>' + esc(c.certNo) + '</td>' +
+        '<td>' + (c.status === 'Active' ? statusChip('Active') : '<span class="chip red">Revoked</span>') + '</td>' +
+        '<td>' + esc(String(c.issuedAt).slice(0, 10)) + '</td>' +
+        '<td style="white-space:nowrap">' +
+        '<button class="btn btn-ghost btn-sm" onclick="copyVerify(\'' + esc(c.certNo) + '\')">Verify Link</button> ' +
+        (c.status === 'Active' ? '<button class="btn btn-danger btn-sm" onclick="certRevoke(\'' + c.id + '\')">Revoke</button>' : '<button class="btn btn-lime btn-sm" onclick="certReissue(\'' + c.id + '\')">Reissue</button>') + '</td></tr>';
+    }).join('');
+    $('content').innerHTML =
+      '<div class="page-title">Certificates &amp; Agreement</div>' +
+      '<div class="panel"><h3>Seller Agreement</h3>' +
+      '<div class="kv"><b>Current version</b><span>' + (cur ? 'v' + esc(cur.version) + ' &bull; published ' + esc(String(cur.createdAt).slice(0, 16)) : 'None published yet') + '</span></div>' +
+      '<div class="mt" style="margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="agrPreview()">' + ic('eye') + ' Preview current agreement</button></div>' +
+      buildFields([
+        { k: 'agrTitle', label: 'Agreement Title', def: cur ? cur.title : 'BLYNZO Seller Partnership Agreement' },
+        { k: 'agrBody', label: 'Agreement Text (section headings start with ## )', type: 'textarea', def: cur ? cur.body : '' }
+      ]) +
+      '<div class="hint">Publishing changed text creates a new version and archives the old one; all sellers must re-accept. Do not include commission terms in the agreement.</div>' +
+      '<div class="mt"><button class="btn btn-lime" id="agr-pub">' + ic('pen') + ' Publish as New Version</button></div></div>' +
+      '<div class="sec-h">Agreement Versions</div>' + (versions ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Version</th><th>Title</th><th>Status</th><th>Published</th><th>By</th></tr>' + versions + '</table></div>' : '<div class="empty"><div class="e-ic">' + ic('doc') + '</div>No versions yet.</div>') +
+      '<div class="sec-h">Seller Acceptances</div>' + (acc ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Seller</th><th>Agreement No.</th><th>Signed As</th><th>Accepted At</th><th>Signature</th></tr>' + acc + '</table></div>' : '<div class="empty"><div class="e-ic">' + ic('pen') + '</div>No acceptances yet. Sellers accept from My Documents.</div>') +
+      '<div class="sec-h">Partnership Certificates</div>' +
+      '<div class="mt" style="margin-bottom:10px"><button class="btn btn-lime btn-sm" onclick="certIssue()">' + ic('plus') + ' Issue Certificate</button></div>' +
+      (certs ? '<div class="tbl-wrap"><table class="tbl"><tr><th>Seller</th><th>Certificate No.</th><th>Status</th><th>Issued</th><th></th></tr>' + certs + '</table></div>' : '<div class="empty"><div class="e-ic">' + ic('shield') + '</div>No certificates yet. Active sellers receive one automatically on opening My Documents; you can also issue manually.</div>');
+    $('agr-pub').onclick = function () {
+      var body = $('f_agrBody').value;
+      if (!String(body).trim()) { toast('Edit or paste the agreement text first.', 'err'); return; }
+      confirmDialog('Publish this as a new agreement version? The old version is archived and every seller must re-accept.', function () {
+        call('apiPublishAgreement', S.token, $('f_agrTitle').value, body).then(function (r) { toast(r.message, 'ok'); refresh(); }).catch(function () {});
+      });
+    };
+  });
+};
+function agrPreview() {
+  call('apiGetAgreementsAdmin', S.token).then(function (d) {
+    if (!d.current) { toast('No agreement published yet.', 'err'); return; }
+    openModal('<h3>' + esc(d.current.title) + ' (v' + esc(d.current.version) + ')</h3><div class="doc-agree">' + agreeHtml(d.current.body) + '</div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>');
+  }).catch(function () {});
+}
+function certIssue() {
+  var load = function (sellers) {
+    openModal('<h3>Issue Certificate</h3><label class="req">Seller</label><select id="ci-seller"><option value="">Select Seller</option>' +
+      sellers.map(function (s) { return '<option value="' + esc(s.sellerId) + '">' + esc(s.name) + ' (' + esc(s.sellerId) + ') - ' + esc(s.status || '') + '</option>'; }).join('') + '</select>' +
+      '<div class="hint">Each certificate gets a unique number. Active sellers already receive one automatically when they open My Documents.</div>' +
+      '<div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-lime" id="ci-go">Issue</button></div>');
+    $('ci-go').onclick = function () {
+      var sid = $('ci-seller').value;
+      if (!sid) { toast('Select a seller.', 'err'); return; }
+      call('apiIssueCertificate', S.token, sid).then(function (r) { closeModal(); toast(r.message, 'ok'); refresh(); }).catch(function () {});
+    };
+  };
+  if (S.cache.sellers && S.cache.sellers.length) load(S.cache.sellers);
+  else call('apiGetSellers', S.token, '', 'all', 'all', '', '').then(function (l) { S.cache.sellers = l.map(function (x) { return x.seller; }); load(S.cache.sellers); }).catch(function () {});
+}
+function certRevoke(id) { confirmDialog('Revoke this certificate? The verification page will show it as revoked.', function () { call('apiRevokeCertificate', S.token, id).then(function (r) { toast(r.message, 'ok'); refresh(); }).catch(function () {}); }, true); }
+function certReissue(id) { confirmDialog('Issue a new certificate with a new number to this seller?', function () { call('apiReissueCertificate', S.token, id).then(function (r) { toast(r.message, 'ok'); refresh(); }).catch(function () {}); }); }
+function copyVerify(no) { copyText(verifyUrl(no)); }
 
 /* ================= BOOT ================= */
 window.addEventListener('load', function () {
